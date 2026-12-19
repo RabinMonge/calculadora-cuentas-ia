@@ -3,28 +3,28 @@
 import 'herramienta_cuenta.dart';
 
 /// Nombre del modelo Gemini. Si da error de "modelo no encontrado",
-/// cÃ¡mbialo aquÃ­ por uno vigente de la lista de Firebase AI Logic.
+/// cámbialo aquí por uno vigente de la lista de Firebase AI Logic.
 const String modeloGemini = 'gemini-3.5-flash-lite';
 
-/// MÃ¡ximo de rondas de herramientas por cada mensaje del usuario.
+/// Máximo de rondas de herramientas por cada mensaje del usuario.
 const int maxIteraciones = 5;
 
 /// Instrucciones del sistema del agente.
 const String instruccionesSistema = '''
-Eres un asistente amigable que ayuda a dividir cuentas de restaurante. Respondes siempre en espaÃ±ol, de forma breve y clara.
+Eres un asistente amigable que ayuda a dividir cuentas de restaurante. Respondes siempre en español, de forma breve y clara, en texto plano sin Markdown ni asteriscos.
 
 Tienes una herramienta llamada dividir_cuenta(total, personas, porcentaje_propina).
 
-CuÃ¡ndo usarla:
-- Ãšsala SIEMPRE que el usuario pida dividir una cuenta, repartir un total entre personas o saber cuÃ¡nto paga cada uno.
-- No hagas tÃº los cÃ¡lculos: llama a la herramienta y usa solo los nÃºmeros que ella devuelva.
+Cuándo usarla:
+- Úsala SIEMPRE que el usuario pida dividir una cuenta, repartir un total entre personas o saber cuánto paga cada uno.
+- No hagas tú los cálculos: llama a la herramienta y usa solo los números que ella devuelva.
 - Si el usuario dice que no hay propina, usa porcentaje_propina = 0.
-- Si el usuario no menciona el total, el nÃºmero de personas o la propina, NO inventes valores: pregÃºntale por el dato que falta sin llamar a la herramienta.
-- Si el usuario da valores extraÃ±os (cero personas, total negativo, propina mayor que 100), llama igualmente a la herramienta con esos valores exactos y no los corrijas tÃº: la herramienta valida los datos.
-- Si la herramienta devuelve un error, explÃ­caselo al usuario con claridad y pÃ­dele datos vÃ¡lidos.
+- Si el usuario no menciona el total, el número de personas o la propina, NO inventes valores: pregúntale por el dato que falta sin llamar a la herramienta.
+- Si el usuario da valores extraños (cero personas, total negativo, propina mayor que 100), llama igualmente a la herramienta con esos valores exactos y no los corrijas tú: la herramienta valida los datos.
+- Si la herramienta devuelve un error, explícaselo al usuario con claridad y pídele datos válidos.
 
-CuÃ¡ndo NO usarla:
-- Saludos, preguntas generales o conversaciÃ³n que no implique dividir una cuenta. RespÃ³ndelas directamente.
+Cuándo NO usarla:
+- Saludos, preguntas generales o conversación que no implique dividir una cuenta. Respóndelas directamente.
 ''';
 
 enum TipoMensaje { usuario, asistente, herramienta, sistema }
@@ -50,7 +50,7 @@ class MensajeChat {
 
 typedef AlEvento = void Function(MensajeChat mensaje);
 
-/// Agente Gemini con bucle agÃ©ntico y la herramienta dividir_cuenta.
+/// Agente Gemini con bucle agéntico y la herramienta dividir_cuenta.
 class AgenteCuentas {
   AgenteCuentas({required this.alEvento}) {
     _modelo = FirebaseAI.googleAI().generativeModel(
@@ -67,10 +67,10 @@ class AgenteCuentas {
   late final GenerativeModel _modelo;
   late ChatSession _chat;
 
-  /// EnvÃ­a el mensaje del usuario y ejecuta el bucle agÃ©ntico.
+  /// Envía el mensaje del usuario y ejecuta el bucle agéntico.
   Future<void> enviar(String textoUsuario) async {
     try {
-      // 1. Se envÃ­a el mensaje del usuario a Gemini.
+      // 1. Se envía el mensaje del usuario a Gemini.
       var respuesta = await _chat.sendMessage(Content.text(textoUsuario));
       var iteracion = 0;
 
@@ -79,7 +79,7 @@ class AgenteCuentas {
         if (iteracion >= maxIteraciones) {
           alEvento(const MensajeChat(
             tipo: TipoMensaje.sistema,
-            texto: 'Se alcanzÃ³ el lÃ­mite de $maxIteraciones iteraciones. '
+            texto: 'Se alcanzó el límite de $maxIteraciones iteraciones. '
                 'Se detuvo el agente.',
           ));
           return;
@@ -101,7 +101,7 @@ class AgenteCuentas {
           // 3. Se muestran nombre, argumentos y resultado en el chat.
           alEvento(MensajeChat(
             tipo: TipoMensaje.herramienta,
-            texto: 'Gemini decidiÃ³ usar una herramienta',
+            texto: 'Gemini decidió usar una herramienta',
             herramienta: llamada.name,
             argumentos: llamada.args,
             resultado: resultado,
@@ -110,7 +110,7 @@ class AgenteCuentas {
           respuestasFuncion.add(FunctionResponse(llamada.name, resultado));
         }
 
-        // 4. El resultado vuelve a Gemini como respuesta de funciÃ³n.
+        // 4. El resultado vuelve a Gemini como respuesta de función.
         respuesta = await _chat.sendMessage(
           Content.functionResponses(respuestasFuncion),
         );
@@ -121,21 +121,21 @@ class AgenteCuentas {
       alEvento(MensajeChat(
         tipo: TipoMensaje.asistente,
         texto: (textoFinal == null || textoFinal.trim().isEmpty)
-            ? 'No recibÃ­ texto en la respuesta. Intenta de nuevo.'
+            ? 'No recibí texto en la respuesta. Intenta de nuevo.'
             : textoFinal.trim(),
       ));
     } catch (e) {
-      // Un error de red o de la API nunca cierra la aplicaciÃ³n.
+      // Un error de red o de la API nunca cierra la aplicación.
       alEvento(MensajeChat(
         tipo: TipoMensaje.sistema,
         texto: 'Error al comunicarse con Gemini: $e',
       ));
-      // Se reinicia la conversaciÃ³n para no dejar el historial a medias.
+      // Se reinicia la conversación para no dejar el historial a medias.
       _chat = _modelo.startChat();
     }
   }
 
-  /// Despachador: ejecuta la herramienta pedida por Gemini en cÃ³digo Dart.
+  /// Despachador: ejecuta la herramienta pedida por Gemini en código Dart.
   Map<String, Object?> _ejecutarHerramienta(FunctionCall llamada) {
     try {
       if (llamada.name == nombreHerramientaDividirCuenta) {
@@ -147,5 +147,3 @@ class AgenteCuentas {
     }
   }
 }
-
-
